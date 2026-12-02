@@ -47,7 +47,7 @@ Date: 3-09-2026
 ## Slide 5 - Novelty of Proposed System
 
 - **Explainable matching:** The system shows matched and missing required/preferred skills, not only a final percentage.
-- **Weighted recruitment score:** Required skills contribute 70% and preferred skills contribute 30% of the match score.
+- **Weighted recruitment score:** When both groups contain criteria, required skills contribute 70% and preferred skills contribute 30%.
 - **Two-sided workflow:** Candidates upload resumes and apply; recruiters create jobs, review ranked applicants, and update hiring stages.
 - **Practical document pipeline:** The backend extracts text from PDF and DOCX resumes and maps it to a curated skill dictionary.
 - **Prototype focus:** The current version uses deterministic, rule-based matching for transparency; semantic NLP/ML matching is planned as future work.
@@ -164,7 +164,7 @@ Caption: *The system converts semi-structured resume text into a structured skil
 
 **Process**
 
-- Multer receives the file on the server.
+- The server checks candidate authorization before accepting the upload. It validates the extension, declared type and signature, parses the file, then saves it privately. Candidates download their own files using an authenticated endpoint.
 - PDFParse extracts text from PDF files; Mammoth extracts raw text from DOCX files.
 - The extracted text is stored with the resume record.
 
@@ -207,6 +207,8 @@ Caption: *The system converts semi-structured resume text into a structured skil
 `Preferred coverage = Matched preferred skills / Total preferred skills`
 
 `Match score (%) = [0.70 × Required coverage + 0.30 × Preferred coverage] × 100`
+
+If only one group contains criteria, its coverage determines the full score. With no criteria the result is unscored. New application records store scoring version 2.
 
 **Output**
 
@@ -253,7 +255,7 @@ Caption below the screenshots:
 **Future enhancements**
 
 - Add semantic NLP/embedding-based matching to recognize related skills beyond exact dictionary matches.
-- Add authenticated private file storage, stronger upload validation, and job-deadline enforcement.
+- Add durable shared file storage and enforce job deadlines.
 - Add job editing/deletion, notifications, pagination, and automated tests.
 - Evaluate with a larger approved dataset using precision, recall, F1-score, and ranking metrics.
 

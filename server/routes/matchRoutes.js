@@ -43,7 +43,7 @@ router.post('/calculate', authenticate, async (req, res) => {
             });
         }
 
-        const job = await Job.findById(jobId);
+        const job = await Job.findOne({ _id: jobId, ...Job.visibleTo(req.user) });
 
         if (!job) {
             return res.status(404).json({

@@ -83,6 +83,14 @@ const jobSchema = new mongoose.Schema(
     }
 );
 
+// Public postings are visible to authenticated users. Unpublished postings belong to their recruiter.
+jobSchema.statics.visibleTo = function (user) {
+    if (user.role === 'recruiter') {
+        return { $or: [{ status: 'open' }, { recruiter: user.userId }] };
+    }
+    return { status: 'open' };
+};
+
 const Job = mongoose.model('Job', jobSchema);
 
 module.exports = Job;

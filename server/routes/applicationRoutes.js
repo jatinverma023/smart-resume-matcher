@@ -92,6 +92,7 @@ router.post('/', authenticate, async (req, res) => {
             candidate: req.user.userId,
             job: jobId,
             resume: resumeId,
+            scoringVersion: match.scoringVersion,
             matchScore: match.score,
             matchAnalysis: {
                 required: match.required,

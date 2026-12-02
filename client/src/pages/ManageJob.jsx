@@ -50,7 +50,7 @@ function ManageJob() {
 
     const averageMatch = useMemo(() => {
         if (!applications.length) return 0;
-        const scores = applications.map(a => Number(a.matchScore)).filter(Number.isFinite); if (!scores.length) return 0;
+        const scores = applications.map(a => a.matchScore).filter(Number.isFinite); if (!scores.length) return 0;
         return Math.round(scores.reduce((s, v) => s + v, 0) / scores.length);
     }, [applications]);
     const counts = useMemo(() => ({
@@ -143,7 +143,7 @@ function ManageJob() {
                     <div style={{ textAlign: 'center', padding: 32 }}><div style={{ width: 44, height: 44, borderRadius: 12, background: '#f8fafc', border: '1px solid #e2e8f0', display: 'grid', placeItems: 'center', margin: '0 auto 12px', color: '#64748b' }}>◎</div><div style={{ fontWeight: 700, color: '#0f172a' }}>No applicants yet</div><div style={{ fontSize: 12, color: '#64748b', marginTop: 6 }}>Share this opportunity to start receiving applications.</div></div>
                 ) : (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                        {[...applications].sort((a, b) => Number(b.matchScore ?? 0) - Number(a.matchScore ?? 0)).map(app => {
+                        {[...applications].sort((a, b) => (b.matchScore ?? -1) - (a.matchScore ?? -1)).map(app => {
                             const candidate = app.candidate; const score = Math.max(0, Math.min(100, Math.round(Number(app.matchScore ?? 0))));
                             return (
                                 <div key={app._id} style={{ display: 'flex', gap: 12, alignItems: 'center', padding: 12, borderRadius: 12, border: '1px solid #f1f5f9', background: '#fff' }}>
@@ -153,7 +153,7 @@ function ManageJob() {
                                         <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>Applied {formatDate(app.appliedAt || app.createdAt)} • {app.matchAnalysis?.required ? `${app.matchAnalysis.required.matched ?? 0}/${app.matchAnalysis.required.total ?? 0} required` : ''} {app.matchAnalysis?.preferred ? `• ${app.matchAnalysis.preferred.matched ?? 0}/${app.matchAnalysis.preferred.total ?? 0} preferred` : ''}</div>
                                     </div>
                                     <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexShrink: 0 }}>
-                                        <div style={{ width: 56, height: 56, borderRadius: 50, display: 'grid', placeItems: 'center', background: `conic-gradient(#0f172a ${score}%, #f1f5f9 0)`, position: 'relative' }}><div style={{ position: 'absolute', inset: 4, borderRadius: 50, background: '#fff', display: 'grid', placeItems: 'center' }}><span style={{ fontSize: 11, fontWeight: 800, color: '#0f172a' }}>{score}%</span></div></div>
+                                        <div style={{ width: 56, height: 56, borderRadius: 50, display: 'grid', placeItems: 'center', background: `conic-gradient(#0f172a ${score}%, #f1f5f9 0)`, position: 'relative' }}><div style={{ position: 'absolute', inset: 4, borderRadius: 50, background: '#fff', display: 'grid', placeItems: 'center' }}><span style={{ fontSize: 11, fontWeight: 800, color: '#0f172a' }}>{app.matchScore == null ? 'N/A' : `${score}%`}</span></div></div>
                                         <select value={app.status || 'applied'} onChange={e => handleStatusChange(app._id, e.target.value)} disabled={updating === app._id} style={{ height: 36, border: '1px solid #e2e8f0', borderRadius: 10, padding: '0 8px', fontSize: 12, background: '#fff', outline: 'none' }}>
                                             <option value="applied">Applied</option><option value="shortlisted">Shortlisted</option><option value="interview">Interview</option><option value="hired">Hired</option><option value="rejected">Rejected</option>
                                         </select>

@@ -34,6 +34,8 @@ const applicationSchema = new mongoose.Schema(
             default: 'applied',
         },
 
+        scoringVersion: Number,
+
         matchScore: {
             type: Number,
             min: 0,

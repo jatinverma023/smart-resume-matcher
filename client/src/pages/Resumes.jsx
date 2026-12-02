@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { deleteResume, getMyResumes, uploadResume } from '../api/resumes';
+import { downloadResume, deleteResume, getMyResumes, uploadResume } from '../api/resumes';
 import { WorkspaceShell } from '../components/WorkspaceShell';
 import { useAuth } from '../context/AuthContext';
 
@@ -24,15 +24,6 @@ function formatDate(d) {
     const date = new Date(d); if (Number.isNaN(date.getTime())) return 'Recently uploaded';
     return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 }
-function getFileUrl(fileUrl) {
-    if (!fileUrl) return '';
-    if (fileUrl.startsWith('http://') || fileUrl.startsWith('https://')) return fileUrl;
-    const apiBase = String(import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
-    const serverBase = apiBase.replace(/\/api\/v1$/, '').replace(/\/api$/, '');
-    const norm = fileUrl.startsWith('/') ? fileUrl : `/${fileUrl}`;
-    return `${serverBase}${norm}`;
-}
-
 function Resumes() {
     const { token } = useAuth();
     const [resumes, setResumes] = useState([]);
@@ -63,10 +54,18 @@ function Resumes() {
         try { setDeletingId(id); setError(''); setSuccess(''); await deleteResume(token, id); setResumes(cur => cur.filter(item => getResumeId(item) !== id)); setSuccess('Resume deleted successfully.'); }
         catch (e) { setError(e.message || 'Unable to delete resume'); } finally { setDeletingId(null); }
     };
-    const handleViewResume = (resume) => {
-        if (!resume?.fileUrl) { setError('Resume file is not available.'); return; }
-        const url = getFileUrl(resume.fileUrl); if (!url) { setError('Unable to create resume file URL.'); return; }
-        window.open(url, '_blank', 'noopener,noreferrer');
+    const handleDownload = async (resume) => {
+        try {
+            const blob = await downloadResume(token, getResumeId(resume));
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = resume.fileName;
+            link.click();
+            window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+        } catch (err) {
+            setError(err.message);
+        }
     };
 
     const latestResume = resumes[0] ?? null;
@@ -133,7 +132,7 @@ function Resumes() {
                                             </div>
                                             <div style={{ textAlign: 'right', minWidth: 60 }}><div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.06em', color: '#94a3b8' }}>SKILLS</div><div style={{ fontSize: 18, fontWeight: 800, color: '#0f172a' }}>{count}</div></div>
                                             <div style={{ display: 'flex', gap: 8 }}>
-                                                <button onClick={() => handleViewResume(resume)} disabled={isDeleting} style={{ padding: '7px 12px', borderRadius: 10, border: '1px solid #e2e8f0', background: '#fff', fontWeight: 600, fontSize: 12, cursor: 'pointer' }}>View</button>
+                                                <button onClick={() => handleDownload(resume)} disabled={isDeleting} style={{ padding: '7px 12px', borderRadius: 10, border: '1px solid #e2e8f0', background: '#fff', fontWeight: 600, fontSize: 12, cursor: 'pointer' }}>Download</button>
                                                 <button onClick={() => handleDelete(resume)} disabled={isDeleting} style={{ padding: '7px 12px', borderRadius: 10, border: '1px solid #fecaca', background: '#fff', color: '#991b1b', fontWeight: 600, fontSize: 12, cursor: 'pointer' }}>{isDeleting ? 'Deleting…' : 'Delete'}</button>
                                             </div>
                                         </div>

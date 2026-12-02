@@ -257,28 +257,17 @@ erDiagram
 The matching engine (`server/services/matchingEngine.js`) uses a deterministic, rule-based skill comparison algorithm rather than a non-deterministic generative LLM. This guarantees **100% reproducible, explainable, and auditable** scoring.
 
 ### Normalization
-All skills (from resumes and job requirements) are normalized prior to comparison:
-$$\text{normalize}(s) = s\text{.toLowerCase().trim().replace(/[.\s\_-]+/g, '')}$$
+The extractor and matcher share canonical names. For example, React, ReactJS and React.js map to `react`. Repeated requirements count once. A skill listed in both groups counts as required. Custom job terms are checked against whole terms in the parsed text.
 
-For example:
-- `"Node.js"`, `"NodeJS"`, `"node-js"` $\rightarrow$ `"nodejs"`
-- `"React.js"`, `"React JS"`, `"React"` $\rightarrow$ `"react"`
-- `"RESTful APIs"`, `"REST API"`, `"REST-API"` $\rightarrow$ `"restapi"`
+### Mathematical weighting
 
-### Mathematical Weighting Formulation
-
-The match calculation applies a **70% weight to Required Skills** and a **30% weight to Preferred Skills**:
-
-$$\text{Required Coverage} = \begin{cases} 1.0 & \text{if } |\text{Required}| = 0 \\ \frac{|\text{Matched Required}|}{|\text{Required}|} & \text{if } |\text{Required}| > 0 \end{cases}$$
-
-$$\text{Preferred Coverage} = \begin{cases} 1.0 & \text{if } |\text{Preferred}| = 0 \\ \frac{|\text{Matched Preferred}|}{|\text{Preferred}|} & \text{if } |\text{Preferred}| > 0 \end{cases}$$
-
-$$\text{Final Score} = \text{round}\Big(\big(\text{Required Coverage} \times 70\big) + \big(\text{Preferred Coverage} \times 30\big), 2\Big)$$
+When both groups contain skills, the score is 70 times required coverage plus 30 times preferred coverage. Each coverage is the fraction of unique skills matched. If only one group contains skills, its coverage determines the full score. With no criteria the score is null and the interface shows “No criteria.” New applications save scoring version 2 with the score. Historical application results keep their original values.
 
 ### Match Analysis Output Structure
 ```json
 {
-  "score": 85.00,
+  "score": 82.50,
+  "scoringVersion": 2,
   "required": {
     "total": 4,
     "matched": 3,
@@ -312,10 +301,10 @@ sequenceDiagram
     participant DB as MongoDB
 
     Candidate->>Client: Uploads Resume (PDF / DOCX)
-    Client->>API: POST /api/resumes (multipart/form-data)
+    Client->>API: POST /api/resumes/upload (multipart/form-data)
     API->>Multer: Validate file type & size (<= 5MB)
-    Multer-->>API: Store in server/uploads/
-    API->>Parser: parseResume(filePath, mimeType)
+    Multer-->>API: Return validated upload buffer
+    API->>Parser: parseResume(buffer, mimeType)
     alt PDF file
         Parser->>Parser: Execute pdf-parse
     else DOCX file
@@ -325,6 +314,7 @@ sequenceDiagram
     API->>Extractor: extractSkills(parsedText)
     Extractor->>Extractor: Match text against 8 category dictionary regexes
     Extractor-->>API: Array of { name, category }
+    API->>API: Write parsed file to private local storage
     API->>DB: Save Resume document
     DB-->>API: Saved Resume
     API-->>Client: 201 Created + Resume JSON
@@ -332,14 +322,14 @@ sequenceDiagram
 
 ### Skill Taxonomy Categories (`server/services/skillExtractor.js`)
 The skill dictionary classifies identified skills into 8 categories:
-1. **Programming**: JavaScript, TypeScript, Python, Java, C, C++, C#, Go, Rust, Ruby, PHP, Swift, Kotlin.
-2. **Frontend**: React, Next.js, Vue.js, Angular, Svelte, HTML5, CSS3, Tailwind CSS, Bootstrap, Redux, Sass.
-3. **Backend**: Node.js, Express.js, NestJS, Django, Flask, FastAPI, Spring Boot, Ruby on Rails, GraphQL, REST APIs.
-4. **Databases**: MongoDB, PostgreSQL, MySQL, Redis, SQLite, Cassandra, Oracle, DynamoDB.
-5. **DevOps & Cloud**: Docker, Kubernetes, AWS, Azure, Google Cloud (GCP), CI/CD, GitHub Actions, Terraform, Linux, Nginx.
-6. **AI & Machine Learning**: PyTorch, TensorFlow, Scikit-learn, Pandas, NumPy, OpenCV, NLP, LangChain, Keras.
-7. **Security**: OWASP, OAuth, JWT, Cryptography, Penetration Testing, IAM.
-8. **Tools & Methodologies**: Git, GitHub, GitLab, Jira, Agile, Scrum, Postman, Webpack, Vite.
+1. **Programming** includes JavaScript, TypeScript, Python, Java and C.
+2. **Frontend** includes React, Next.js, Tailwind CSS, HTML and CSS.
+3. **Backend** includes Node.js, Express, FastAPI and REST APIs.
+4. **Databases** include MongoDB, MySQL and PostgreSQL.
+5. **DevOps** includes Git, GitHub, Docker, AWS, Vercel and Render.
+6. **AI** includes LangChain, RAG, Gemini, FAISS and Ollama.
+7. **Security** includes JWT and role-based access control.
+8. **Tools** include Cloudinary and Postman.
 
 ---
 
@@ -460,7 +450,7 @@ Authorization: Bearer <JWT_TOKEN>
 
 ### 2. Resume Endpoints (`server/routes/resumeRoutes.js`)
 
-#### `POST /api/resumes`
+#### `POST /api/resumes/upload`
 - **Access**: Protected (Candidate only)
 - **Content-Type**: `multipart/form-data` (`resume` file field)
 - **Response (201 Created)**: Parsed resume object with extracted skills array and text.
@@ -469,9 +459,9 @@ Authorization: Bearer <JWT_TOKEN>
 - **Access**: Protected (Candidate only)
 - **Response (200 OK)**: List of all resumes uploaded by the candidate.
 
-#### `GET /api/resumes/:id`
-- **Access**: Protected (Owner Candidate or Recruiter reviewing application)
-- **Response (200 OK)**: Resume document details.
+#### `GET /api/resumes/:id/file`
+- **Access**: Candidate who owns the résumé, using a bearer token.
+- **Response (200 OK)**: File attachment with private, no-store caching.
 
 #### `DELETE /api/resumes/:id`
 - **Access**: Protected (Owner Candidate only)
@@ -605,7 +595,7 @@ Authorization: Bearer <JWT_TOKEN>
 5. **Database-Level Idempotency**: The `Application` schema includes a compound unique index `{ candidate: 1, job: 1 }` to prevent race conditions or duplicate submissions.
 6. **File Upload Security**:
    - Multer is restricted to a maximum file size of 5MB.
-   - MIME type filtering permits only PDF (`application/pdf`) and Word documents (`application/vnd.openxmlformats-officedocument.wordprocessingml.document`, `application/msword`).
+   - The candidate role is checked before upload processing. PDF and DOCX files must pass extension, declared type, file signature and parser checks before they are saved. The uploads directory has no public HTTP mount.
 
 ---
 
@@ -820,7 +810,7 @@ NODE_ENV=production node server.js
 *Answer:* We use Multer to receive multipart file uploads. The backend inspects the MIME type: if it is `application/pdf`, `pdf-parse` reads the PDF stream; if it is a Word document (`.docx`), `mammoth` extracts raw text. The extracted text is then passed to the canonical skill extraction engine.
 
 **Q2: What is the mathematical formula used for matching?**  
-*Answer:* Match Score is a weighted combination: 70% required skill coverage plus 30% preferred skill coverage. Each coverage ratio is the count of matched skills divided by the total requested skills in that category. If a category has no skills listed, coverage defaults to 1.0 (100%).
+*Answer:* Match Score is a weighted combination: 70% required skill coverage plus 30% preferred skill coverage. Each coverage ratio is the count of matched skills divided by the total requested skills in that category. A single populated category receives the full weight. With no criteria the score is unavailable.
 
 **Q3: How is security handled for API endpoints?**  
 *Answer:* All protected endpoints pass through `authenticate` middleware that decodes the JWT Bearer token and attaches `req.user`. Role-specific routes pass through `authorize('recruiter')` or `authorize('candidate')`. Resource-level ownership checks ensure recruiters can only manage their own jobs and candidates can only delete their own resumes.

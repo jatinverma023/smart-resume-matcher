@@ -89,3 +89,11 @@ export async function deleteResume(
 
     return data;
 }
+
+export async function downloadResume(token, id) {
+    const response = await fetch(`${API_BASE_URL}/resumes/${id}/file`, {
+        headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!response.ok) throw new Error('Unable to download this resume');
+    return response.blob();
+}
