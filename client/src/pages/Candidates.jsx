@@ -61,7 +61,7 @@ function Candidates() {
 
     const averageMatch = useMemo(() => {
         if (!applications.length) return 0;
-        const scores = applications.map(a => Number(a.matchScore)).filter(Number.isFinite); if (!scores.length) return 0;
+        const scores = applications.map(a => a.matchScore).filter(Number.isFinite); if (!scores.length) return 0;
         return Math.round(scores.reduce((s, v) => s + v, 0) / scores.length);
     }, [applications]);
     const shortlisted = applications.filter(a => a.status === 'shortlisted').length;
@@ -133,7 +133,7 @@ function Candidates() {
                         <div className="pro-card" style={{ padding: 40, textAlign: 'center' }}><div style={{ width: 44, height: 44, borderRadius: 12, background: '#f8fafc', border: '1px solid #e2e8f0', display: 'grid', placeItems: 'center', margin: '0 auto 12px', color: '#64748b' }}>⌕</div><div style={{ fontWeight: 700, color: '#0f172a' }}>No applicants yet</div><div style={{ fontSize: 12, color: '#64748b', marginTop: 6 }}>Share this opportunity to start receiving applications.</div></div>
                     ) : (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                            {[...applications].sort((a, b) => Number(b.matchScore ?? 0) - Number(a.matchScore ?? 0)).map(app => {
+                            {[...applications].sort((a, b) => (b.matchScore ?? -1) - (a.matchScore ?? -1)).map(app => {
                                 const candidate = app.candidate; const score = Math.max(0, Math.min(100, Math.round(Number(app.matchScore ?? 0))));
                                 const matched = (app.matchAnalysis?.required?.matchedSkills ?? []).map(getSkillName).filter(Boolean);
                                 return (
@@ -145,7 +145,7 @@ function Candidates() {
                                             <div style={{ display: 'flex', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>{matched.slice(0, 4).map(s => <span key={s} style={{ fontSize: 10, padding: '3px 7px', borderRadius: 999, background: '#f0fdf4', border: '1px solid #bbf7d0', fontWeight: 600, color: '#065f46' }}>✓ {formatSkill(s)}</span>)}{matched.length > 4 && <span style={{ fontSize: 10, padding: '3px 7px', borderRadius: 999, background: '#fff', border: '1px solid #e2e8f0', color: '#64748b' }}>+{matched.length - 4}</span>}</div>
                                         </div>
                                         <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexShrink: 0 }}>
-                                            <div style={{ width: 56, height: 56, borderRadius: 50, display: 'grid', placeItems: 'center', background: `conic-gradient(#0f172a ${score}%, #f1f5f9 0)`, position: 'relative' }}><div style={{ position: 'absolute', inset: 4, borderRadius: 50, background: '#fff', display: 'grid', placeItems: 'center' }}><span style={{ fontSize: 11, fontWeight: 800, color: '#0f172a' }}>{score}%</span></div></div>
+                                            <div style={{ width: 56, height: 56, borderRadius: 50, display: 'grid', placeItems: 'center', background: `conic-gradient(#0f172a ${score}%, #f1f5f9 0)`, position: 'relative' }}><div style={{ position: 'absolute', inset: 4, borderRadius: 50, background: '#fff', display: 'grid', placeItems: 'center' }}><span style={{ fontSize: 11, fontWeight: 800, color: '#0f172a' }}>{app.matchScore == null ? 'N/A' : `${score}%`}</span></div></div>
                                             <select value={app.status || 'applied'} onChange={e => handleStatusChange(app._id, e.target.value)} disabled={updatingId === app._id} style={{ height: 36, border: '1px solid #e2e8f0', borderRadius: 10, padding: '0 8px', fontSize: 12, background: '#fff', outline: 'none' }}>
                                                 <option value="applied">Applied</option><option value="shortlisted">Shortlisted</option><option value="interview">Interview</option><option value="hired">Hired</option><option value="rejected">Rejected</option>
                                             </select>

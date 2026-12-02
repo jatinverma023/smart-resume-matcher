@@ -45,7 +45,7 @@ function RecruiterDashboard() {
     const totalApplicants = applications.length;
     const averageMatch = useMemo(() => {
         if (!applications.length) return 0;
-        const scores = applications.map(a => Number(a.matchScore)).filter(Number.isFinite);
+        const scores = applications.map(a => a.matchScore).filter(Number.isFinite);
         if (!scores.length) return 0;
         return Math.round(scores.reduce((s, v) => s + v, 0) / scores.length * 100) / 100;
     }, [applications]);
@@ -137,7 +137,7 @@ function RecruiterDashboard() {
                                 return (
                                     <div key={app._id} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '10px 0', borderBottom: '1px solid #f1f5f9' }}>
                                         <div style={{ width: 36, height: 36, borderRadius: 10, background: '#f8fafc', border: '1px solid #e2e8f0', display: 'grid', placeItems: 'center', fontSize: 11, fontWeight: 800, color: '#0f172a' }}>{getInitials(candidate?.name)}</div>
-                                        <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: 12, fontWeight: 700, color: '#0f172a' }}>{candidate?.name || 'Candidate'}</div><div style={{ fontSize: 11, color: '#64748b' }}>{job?.title || 'Role'} • {Math.round(Number(app.matchScore ?? 0))}% match</div></div>
+                                        <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: 12, fontWeight: 700, color: '#0f172a' }}>{candidate?.name || 'Candidate'}</div><div style={{ fontSize: 11, color: '#64748b' }}>{job?.title || 'Role'} • {app.matchScore == null ? 'No criteria' : `${Math.round(app.matchScore)}% match`}</div></div>
                                         <span style={{ padding: '4px 8px', borderRadius: 999, background: '#f8fafc', border: '1px solid #e2e8f0', fontSize: 10, fontWeight: 600 }}>{app.status}</span>
                                     </div>
                                 );

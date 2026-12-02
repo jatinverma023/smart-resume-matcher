@@ -46,7 +46,7 @@ function Applications() {
         const hired = applications.filter(a => a.status === 'hired').length;
         const rejected = applications.filter(a => a.status === 'rejected').length;
         const active = applications.filter(a => !['rejected', 'hired'].includes(a.status)).length;
-        const scores = applications.map(a => Number(a.matchScore)).filter(Number.isFinite);
+        const scores = applications.map(a => a.matchScore).filter(Number.isFinite);
         const avg = scores.length ? Math.round(scores.reduce((s, v) => s + v, 0) / scores.length) : 0;
         return { total, shortlisted, interviews, hired, rejected, active, averageMatch: avg };
     }, [applications]);
@@ -180,14 +180,14 @@ function Applications() {
                                                                 })}
                                                             </div>
                                                         </div>
-                                                        <div style={{ width: 56, height: 56, borderRadius: 50, display: 'grid', placeItems: 'center', background: `conic-gradient(#0f172a ${safeScore}%, #f1f5f9 0)`, position: 'relative', flexShrink: 0 }}><div style={{ position: 'absolute', inset: 4, borderRadius: 50, background: '#fff', display: 'grid', placeItems: 'center' }}><span style={{ fontSize: 11, fontWeight: 800, color: '#0f172a' }}>{safeScore}%</span></div></div>
+                                                        <div style={{ width: 56, height: 56, borderRadius: 50, display: 'grid', placeItems: 'center', background: `conic-gradient(#0f172a ${safeScore}%, #f1f5f9 0)`, position: 'relative', flexShrink: 0 }}><div style={{ position: 'absolute', inset: 4, borderRadius: 50, background: '#fff', display: 'grid', placeItems: 'center' }}><span style={{ fontSize: 11, fontWeight: 800, color: '#0f172a' }}>{application.matchScore == null ? 'N/A' : `${safeScore}%`}</span></div></div>
                                                     </div>
 
                                                     {matchAnalysis && (
                                                         <div style={{ marginTop: 12, padding: 12, borderRadius: 12, background: '#f8fafc', border: '1px solid #f1f5f9' }}>
                                                             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                                                                 <div><div style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.08em', color: '#94a3b8' }}>AI MATCH ANALYSIS</div><h4 style={{ margin: '4px 0 0', fontSize: 12, fontWeight: 700, color: '#0f172a' }}>Why this role matches your profile</h4></div>
-                                                                <span style={{ fontSize: 11, fontWeight: 700, color: '#0f172a' }}>{safeScore}% match</span>
+                                                                <span style={{ fontSize: 11, fontWeight: 700, color: '#0f172a' }}>{application.matchScore == null ? 'No criteria' : `${safeScore}% match`}</span>
                                                             </div>
                                                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 10 }}>
                                                                 {[

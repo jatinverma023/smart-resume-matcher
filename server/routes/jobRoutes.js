@@ -274,9 +274,7 @@ router.get(
     authenticate,
     async (req, res) => {
         try {
-            const job = await Job.findById(
-                req.params.id
-            ).populate(
+            const job = await Job.findOne({ _id: req.params.id, ...Job.visibleTo(req.user) }).populate(
                 'recruiter',
                 'name email'
             );

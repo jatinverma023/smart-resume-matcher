@@ -38,7 +38,7 @@ function JobDetails() {
                 if (!cancelled) {
                     setJob(jobData.job); setResumes(availableResumes); setExistingApplication(existing ?? null);
                     setSelectedResume(getResumeId(preferred));
-                    if (existing && existing.matchScore != null) setMatch({ score: Number(existing.matchScore), required: existing.matchAnalysis?.required ?? null, preferred: existing.matchAnalysis?.preferred ?? null });
+                    if (existing) setMatch({ score: existing.matchScore, required: existing.matchAnalysis?.required ?? null, preferred: existing.matchAnalysis?.preferred ?? null });
                 }
             } catch (e) { if (!cancelled) setError(e.message || 'Unable to load this job'); }
             finally { if (!cancelled) setLoading(false); }
@@ -66,7 +66,7 @@ function JobDetails() {
             const data = await applyToJob(token, jobId, selectedResume);
             const app = data.application ?? { status: 'applied', matchScore: match?.score ?? 0 };
             setExistingApplication(app);
-            if (app.matchScore != null) setMatch(c => ({ ...(c ?? {}), score: Number(app.matchScore) }));
+            setMatch(data.match);
             setSuccess(data.message || 'Application submitted successfully.');
         } catch (e) { setError(e.message || 'Unable to submit your application'); } finally { setApplying(false); }
     };
@@ -136,11 +136,11 @@ function JobDetails() {
                                 <>
                                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', gap: 12, marginBottom: 16 }}>
                                         <div><div style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.1em', color: '#64748b' }}>MATCH ANALYSIS</div><h2 style={{ margin: '4px 0 0', fontSize: 16, fontWeight: 800, color: '#0f172a' }}>Your match</h2><div style={{ fontSize: 12, color: '#64748b', marginTop: 4 }}>Compare your resume against this role.</div></div>
-                                        {match && <div style={{ width: 56, height: 56, borderRadius: 50, display: 'grid', placeItems: 'center', background: `conic-gradient(#0f172a ${match.score ?? 0}%, #f1f5f9 0)`, position: 'relative' }}><div style={{ position: 'absolute', inset: 4, borderRadius: 50, background: '#fff', display: 'grid', placeItems: 'center' }}><span style={{ fontSize: 12, fontWeight: 800, color: '#0f172a' }}>{Math.round(match.score ?? 0)}%</span></div></div>}
+                                        {match?.score != null && <div style={{ width: 56, height: 56, borderRadius: 50, display: 'grid', placeItems: 'center', background: `conic-gradient(#0f172a ${match.score ?? 0}%, #f1f5f9 0)`, position: 'relative' }}><div style={{ position: 'absolute', inset: 4, borderRadius: 50, background: '#fff', display: 'grid', placeItems: 'center' }}><span style={{ fontSize: 12, fontWeight: 800, color: '#0f172a' }}>{Math.round(match.score ?? 0)}%</span></div></div>}
                                     </div>
 
                                     <label htmlFor="resume-select" style={{ display: 'block', fontSize: 11, fontWeight: 700, color: '#334155', marginBottom: 6 }}>Resume to compare</label>
-                                    <select id="resume-select" value={selectedResume} onChange={(e) => { setSelectedResume(e.target.value); setMatch(null); setError(''); setSuccess(''); }} disabled={Boolean(existingApplication)} style={{ width: '100%', height: 40, border: '1px solid #e2e8f0', borderRadius: 10, padding: '0 10px', fontSize: 12, background: '#fff', outline: 'none' }}>
+                                    <select id="resume-select" value={selectedResume} onChange={(e) => { setSelectedResume(e.target.value); setMatch(null); setError(''); setSuccess(''); }} disabled={matching || applying || Boolean(existingApplication)} style={{ width: '100%', height: 40, border: '1px solid #e2e8f0', borderRadius: 10, padding: '0 10px', fontSize: 12, background: '#fff', outline: 'none' }}>
                                         {resumeOptions.map(r => <option key={r.id} value={r.id}>{r.label}</option>)}
                                     </select>
 
@@ -156,7 +156,7 @@ function JobDetails() {
                                     {match && (
                                         <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid #f1f5f9' }}>
                                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#f8fafc', border: '1px solid #f1f5f9', borderRadius: 12, padding: 12 }}>
-                                                <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', color: '#64748b' }}>OVERALL COMPATIBILITY</span><strong style={{ fontSize: 18, fontWeight: 800, color: '#0f172a' }}>{Math.round(Number(match.score ?? 0))}%</strong>
+                                                <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', color: '#64748b' }}>OVERALL COMPATIBILITY</span><strong style={{ fontSize: 18, fontWeight: 800, color: '#0f172a' }}>{match.score == null ? 'No criteria' : `${Math.round(match.score)}%`}</strong>
                                             </div>
                                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 12 }}>
                                                 {[
@@ -166,7 +166,7 @@ function JobDetails() {
                                                     <div key={title} style={{ padding: 12, borderRadius: 12, background: '#f8fafc', border: '1px solid #f1f5f9' }}>
                                                         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 700, color: '#334155' }}><span>{title}</span><span style={{ color: '#64748b' }}>{data ? `${data.matched ?? 0}/${data.total ?? 0}` : '—'}</span></div>
                                                         <div style={{ height: 6, background: '#e2e8f0', borderRadius: 999, overflow: 'hidden', marginTop: 8 }}><div style={{ height: '100%', width: `${Math.min(100, Number(data?.coverage ?? 0))}%`, background: '#0f172a', borderRadius: 999 }} /></div>
-                                                        <div style={{ fontSize: 11, fontWeight: 700, color: '#0f172a', marginTop: 6, textAlign: 'right' }}>{Math.round(Number(data?.coverage ?? 0))}%</div>
+                                                        <div style={{ fontSize: 11, fontWeight: 700, color: '#0f172a', marginTop: 6, textAlign: 'right' }}>{data?.coverage == null ? 'N/A' : `${Math.round(data.coverage)}%`}</div>
                                                     </div>
                                                 ))}
                                             </div>

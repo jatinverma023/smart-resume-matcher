@@ -1,7 +1,7 @@
 const SKILL_DICTIONARY = {
     javascript: {
         category: 'programming',
-        aliases: ['javascript'],
+        aliases: ['javascript', 'js'],
     },
 
     python: {
@@ -51,7 +51,7 @@ const SKILL_DICTIONARY = {
 
     nodejs: {
         category: 'backend',
-        aliases: ['node.js', 'nodejs', 'node js'],
+        aliases: ['node.js', 'nodejs', 'node js', 'node-js'],
     },
 
     express: {
@@ -73,6 +73,10 @@ const SKILL_DICTIONARY = {
         category: 'database',
         aliases: ['mysql'],
     },
+
+    docker: { category: 'devops', aliases: ['docker'] },
+    aws: { category: 'devops', aliases: ['aws', 'amazon web services'] },
+    postgresql: { category: 'database', aliases: ['postgresql', 'postgres'] },
 
     git: {
         category: 'devops',
@@ -167,45 +171,43 @@ const normalizeText = (text) => {
         .trim();
 };
 
-const extractSkills = (text) => {
-    if (!text || typeof text !== 'string') {
-        return [];
+const skillKey = (name) => name.toLowerCase().trim().replace(/[.\s_-]+/g, '');
+const aliases = new Map();
+for (const [skill, definition] of Object.entries(SKILL_DICTIONARY)) {
+    for (const alias of [skill, ...definition.aliases]) {
+        aliases.set(skillKey(alias), skill);
     }
+}
 
+function canonicalSkill(value) {
+    if (typeof value !== 'string') return '';
+    const name = value.toLowerCase().trim().replace(/\s+/g, ' ');
+    return aliases.get(skillKey(name)) || name;
+}
+
+function mentionsSkill(normalizedText, term) {
+    const normalized = normalizeText(term);
+    if (!normalized) return false;
+    const escaped = normalized.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const leftBoundary = normalized === 'js' || normalized === 'ts' ? '[^a-z0-9.+#]' : '[^a-z0-9+#]';
+    return new RegExp(`(^|${leftBoundary})${escaped}(?=$|[^a-z0-9+#])`, 'i').test(normalizedText);
+}
+
+const extractSkills = (text) => {
+    if (typeof text !== 'string' || !text) return [];
     const normalizedText = normalizeText(text);
-
     const foundSkills = [];
-
-    for (const [skill, definition] of Object.entries(
-        SKILL_DICTIONARY
-    )) {
-        const found = definition.aliases.some((alias) => {
-            const normalizedAlias = normalizeText(alias);
-
-            const escapedAlias = normalizedAlias.replace(
-                /[.*+?^${}()|[\]\\]/g,
-                '\\$&'
-            );
-
-            const pattern = new RegExp(
-                `(^|[^a-z0-9])${escapedAlias}(?=$|[^a-z0-9])`,
-                'i'
-            );
-
-            return pattern.test(normalizedText);
-        });
-
-        if (found) {
-            foundSkills.push({
-                name: skill,
-                category: definition.category,
-            });
+    for (const [name, definition] of Object.entries(SKILL_DICTIONARY)) {
+        if (definition.aliases.some(alias => mentionsSkill(normalizedText, alias))) {
+            foundSkills.push({ name, category: definition.category });
         }
     }
-
     return foundSkills;
 };
 
 module.exports = {
     extractSkills,
+    canonicalSkill,
+    normalizeText,
+    mentionsSkill,
 };

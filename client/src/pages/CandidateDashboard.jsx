@@ -224,7 +224,7 @@ export default function CandidateDashboard() {
                                                                 <div style={{ fontSize: 12, color: '#64748b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{j.company} • {j.location}</div>
                                                             </div>
                                                             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                                                <span style={{ fontSize: 11, fontWeight: 700, color: '#0f172a', background: '#f8fafc', border: '1px solid #e2e8f0', padding: '4px 7px', borderRadius: 999 }}>{a.matchScore ?? 0}%</span>
+                                                                <span style={{ fontSize: 11, fontWeight: 700, color: '#0f172a', background: '#f8fafc', border: '1px solid #e2e8f0', padding: '4px 7px', borderRadius: 999 }}>{a.matchScore == null ? 'N/A' : `${a.matchScore}%`}</span>
                                                                 <StatusPill status={a.status} />
                                                             </div>
                                                         </motion.div>

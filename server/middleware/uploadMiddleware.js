@@ -1,55 +1,26 @@
 const multer = require('multer');
-const path = require('path');
-const fs = require('fs');
+const path = require('node:path');
 
-const uploadDirectory = path.join(
-    __dirname,
-    '..',
-    'uploads'
-);
+const allowedTypes = new Map([
+    ['application/pdf', '.pdf'],
+    ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', '.docx'],
+]);
 
-if (!fs.existsSync(uploadDirectory)) {
-    fs.mkdirSync(uploadDirectory, {
-        recursive: true,
+const receiveResume = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 0, parts: 2 },
+    fileFilter(req, file, callback) {
+        if (allowedTypes.get(file.mimetype) !== path.extname(file.originalname).toLowerCase()) {
+            return callback(new Error('Select a PDF or DOCX file with the matching extension'));
+        }
+        callback(null, true);
+    },
+}).single('resume');
+
+module.exports = (req, res, next) => {
+    receiveResume(req, res, (error) => {
+        if (!error) return next();
+        const status = error.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
+        return res.status(status).json({ success: false, message: error.message });
     });
-}
-
-const storage = multer.diskStorage({
-    destination: (req, file, cb) => {
-        cb(null, uploadDirectory);
-    },
-
-    filename: (req, file, cb) => {
-        const extension = path.extname(file.originalname);
-
-        const filename = `${req.user.userId}-${Date.now()}${extension}`;
-
-        cb(null, filename);
-    },
-});
-
-const fileFilter = (req, file, cb) => {
-    const allowedTypes = [
-        'application/pdf',
-        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    ];
-
-    if (allowedTypes.includes(file.mimetype)) {
-        cb(null, true);
-    } else {
-        cb(
-            new Error('Only PDF and DOCX files are allowed'),
-            false
-        );
-    }
 };
-
-const upload = multer({
-    storage,
-    fileFilter,
-    limits: {
-        fileSize: 5 * 1024 * 1024,
-    },
-});
-
-module.exports = upload;
